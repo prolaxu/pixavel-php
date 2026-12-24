@@ -32,6 +32,12 @@ Ui::photo('receipt')->required(),
 
 Taken here and now, or chosen, made smaller, and sent to your API. `multiple: true` allows many. An app without the package shows a file field in its place.
 
+If `flutter build apk --release` stops with "Unexpected failure during lint analysis of ExifDataCopier.java", that is Android's own lint crashing on the plugin that takes the photos. In `android/app/build.gradle.kts`, add inside `android { }`:
+
+```kotlin
+lint { checkReleaseBuilds = false }
+```
+
 ## Signatures
 
 ```php picture=addon-signature tap=Add
