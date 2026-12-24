@@ -5,4 +5,4 @@
 First version of Pixavel. It replaces the earlier FlutterPHP and flutter-kit code and is not
 compatible with it.
 
-With tables, slides, charts and signing in.
+With tables, slides, charts, uploads, and signing in with tokens that are renewed.
