@@ -2,8 +2,6 @@
 
 You write a page in PHP. The server sends it as JSON, and the app draws it with real Flutter widgets. Change the PHP, and the app shows the new page without a new version in the store.
 
-> **This guide is for version 0.3, which is not released yet.** With 0.2 there is no preview, no live updates, no languages, and none of the pieces under [Photos, maps and more](addons.html).
-
 ## 1. Install
 
 In a Laravel project:

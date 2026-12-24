@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (not released yet)
+## 0.3.0
 
 - `php artisan pixavel:preview` shows your pages on a phone while you write them.
 - `$listen` and `Pixavel::changed('orders')`: open pages load again at once, over Laravel Reverb or Pusher.
