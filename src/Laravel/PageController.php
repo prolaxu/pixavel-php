@@ -4,6 +4,7 @@ namespace Pixavel\Laravel;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Broadcast;
 use Pixavel\Pixavel;
 
 class PageController
@@ -18,6 +19,15 @@ class PageController
     public function page(Request $request, string $name): Response
     {
         return $this->send($request, "pages/{$name}");
+    }
+
+    /** Whether this person may hear of a private topic, which is for routes/channels.php to say. */
+    public function listen(Request $request): mixed
+    {
+        $user = $request->user(config('pixavel.guard'));
+        $request->setUserResolver(fn () => $user);
+
+        return Broadcast::auth($request);
     }
 
     private function send(Request $request, string $path): Response

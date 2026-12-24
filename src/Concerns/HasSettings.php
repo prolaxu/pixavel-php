@@ -34,6 +34,15 @@ trait HasSettings
             : throw new PixavelException($class->getName()."::\${$name} has to be a {$type}, and not ".get_debug_type($value).'.');
     }
 
+    /** @return array<string> */
+    private function topics(): array
+    {
+        $class = new ReflectionClass($this);
+        $topics = $class->hasProperty('listen') && $class->getProperty('listen')->isPublic() ? $this->listen ?? [] : [];
+
+        return is_array($topics) ? array_map(strval(...), $topics) : throw new PixavelException($class->getName().'::$listen has to be an array of topics.');
+    }
+
     /** `offer-form` for a class called OfferFormPage. */
     private function nameOfClass(): string
     {

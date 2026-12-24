@@ -220,7 +220,7 @@ class Node
         // Only what is set goes on the wire.
         return array_filter([
             'type' => $this->type,
-            'props' => Expr::compile($props),
+            'props' => Expr::compile(Texts::in($props)),
             'model' => $this->model === null ? null : Expr::compile(Action::statePath($this->model)),
             'if' => $this->when === null ? null : Expr::compile($this->when),
             'on' => array_map(fn (array $actions) => array_map(fn (Action $a) => $a->toArray($build), $actions), $that->on),

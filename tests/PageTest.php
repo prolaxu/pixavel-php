@@ -14,6 +14,7 @@ use Pixavel\Expr;
 use Pixavel\Node;
 use Pixavel\Page;
 use Pixavel\Pixavel;
+use Pixavel\Texts;
 use Pixavel\Ui;
 
 class PageTest extends TestCase
@@ -376,5 +377,20 @@ class PageTest extends TestCase
                 return ($this->body)();
             }
         };
+    }
+
+    #[Test]
+    public function it_can_say_all_that_the_app_says(): void
+    {
+        $this->assertSame(json_decode(file_get_contents(self::SPEC.'/words.json'), true), Texts::OF_APP);
+    }
+
+    #[Test]
+    public function words_an_expression_gives_are_translated_and_those_it_compares_are_not(): void
+    {
+        $wire = Texts::with(strtoupper(...), fn () => Ui::text(Expr::path('item.kind')->is('open')->then('Open', Expr::path('item.kind')->match(['late' => 'Late'], 'None')))->toArray());
+
+        $this->assertSame('{"$op":"if","args":[{"$op":"eq","args":[{"$":"item.kind"},"open"]},"OPEN",{"$op":"match","args":[{"$":"item.kind"},{"late":"LATE"},"NONE"]}]}', json_encode($wire['props']['text']));
+        $this->assertSame(['$' => 'item.name'], Texts::with(strtoupper(...), fn () => Ui::text('{{item.name}}')->toArray())['props']['text']);
     }
 }

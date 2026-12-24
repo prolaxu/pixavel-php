@@ -289,6 +289,12 @@ class Action
         return $copy;
     }
 
+    /** Shows the whole app in another language, or in the phone's own without one. */
+    public static function language(?string $to = null): static
+    {
+        return self::native('language', ['to' => $to]);
+    }
+
     /** @internal */
     public function isRequest(): bool
     {
@@ -326,7 +332,7 @@ class Action
         }
 
         $wire = ['do' => $this->do];
-        foreach ($args as $key => $value) {
+        foreach (Texts::in($args) as $key => $value) {
             // Nothing to send is left out, but setting something to nothing is said.
             if ($key === 'value' || ($value !== null && $value !== [])) {
                 $wire[$key] = Expr::compile($value);

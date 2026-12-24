@@ -5,6 +5,7 @@ namespace Pixavel;
 use BackedEnum;
 use Pixavel\Concerns\Macroable;
 use Pixavel\Exceptions\PixavelException;
+use stdClass;
 
 /**
  * A value the phone works out, because it depends on state or on a list row.
@@ -24,6 +25,37 @@ class Expr
     use Macroable;
 
     private const PATH = '/^[A-Za-z_]\w*(\.\w+)*$/';
+
+    /**
+     * With the words it may give, as in `->then('Open', 'Closed')`, and not those it compares.
+     *
+     * @internal
+     *
+     * @param  callable(mixed): mixed  $change
+     */
+    public function withWords(callable $change): static
+    {
+        return new static(self::changeWords($this->wire, $change));
+    }
+
+    /**
+     * @param  array<string, mixed>  $wire
+     * @param  callable(mixed): mixed  $change
+     * @return array<string, mixed>
+     */
+    private static function changeWords(array $wire, callable $change): array
+    {
+        $given = ['if' => [1, 2], 'match' => [1, 2], 'or' => [0, 1]][$wire['$op'] ?? ''] ?? [];
+        $one = fn (mixed $value) => is_array($value) ? self::changeWords($value, $change) : (is_string($value) ? $change($value) : $value);
+        foreach ($given as $i) {
+            $value = $wire['args'][$i] ?? null;
+            if ($value !== null) {
+                $wire['args'][$i] = $value instanceof stdClass ? (object) array_map($one, (array) $value) : $one($value);
+            }
+        }
+
+        return $wire;
+    }
 
     /** @param array<string, mixed> $wire */
     final protected function __construct(private readonly array $wire) {}

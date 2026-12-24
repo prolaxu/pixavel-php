@@ -12,6 +12,26 @@ return [
     // of `middleware` and name it here, such as 'sanctum'.
     'guard' => null,
 
+    // Languages the pages can be had in, the one they are written in first: ['en', 'ne'].
+    // Texts come from lang/ne.json; `php artisan pixavel:texts ne` puts them there for you.
+    'languages' => [],
+
+    // Changes that are on screen at once: Pixavel::changed('orders'). This uses Laravel's own
+    // broadcasting, so set that up first, with Reverb or Pusher.
+    'live' => [
+        'enabled' => env('PIXAVEL_LIVE', true),
+
+        // Where the app connects, if that is not where your server does.
+        'host' => env('PIXAVEL_LIVE_HOST'),
+        'port' => env('PIXAVEL_LIVE_PORT'),
+        'scheme' => env('PIXAVEL_LIVE_SCHEME'),
+
+        // Only the names of topics are sent, never data. If even those are nobody's business,
+        // say true, and who may listen in routes/channels.php:
+        // Broadcast::channel('pixavel.orders.{id}', fn (User $user, int $id) => ...);
+        'private' => false,
+    ],
+
     // Page classes. They can also be added from a service provider with Pixavel::register().
     'pages' => [],
 ];

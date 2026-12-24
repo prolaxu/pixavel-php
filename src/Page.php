@@ -37,6 +37,8 @@ use stdClass;
  *                         asked, so the same page also makes something new.
  *   bool   $confirmLeave  false
  *   int    $every         never
+ *   array  $listen        nothing: `['orders', 'orders.{{params.id}}']` loads everything again when
+ *                         your server says `Pixavel::changed('orders')`
  *
  * Each has a method below as well, for a value that has to be worked out.
  */
@@ -178,7 +180,8 @@ abstract class Page
         $wire = array_filter([
             'schema' => self::SCHEMA,
             'name' => $this->name(),
-            'title' => Expr::compile($this->title()),
+            'title' => Expr::compile(Texts::one($this->title())),
+            'listen' => array_map(self::topic(...), array_values($this->listen())),
             'state' => [],
             'onLoad' => array_map(fn (Action $a) => $a->toArray($build), [...$first, ...array_values($this->onLoad())]),
             'every' => $this->every(),
@@ -206,6 +209,17 @@ abstract class Page
         return $wire;
     }
 
+    /**
+     * Topics that load everything on the page again, as soon as {@see Pixavel::changed()}
+     * names one of them. Never while somebody is typing over it.
+     *
+     * @return array<string>
+     */
+    public function listen(): array
+    {
+        return $this->topics();
+    }
+
     /** Asks for the record a form changes, and puts each part into the field of that name. */
     private function filling(Build $build): ?Action
     {
@@ -226,6 +240,13 @@ abstract class Page
         ));
 
         return $params[1] === [] ? $get : $get->when(Expr::all(...array_map(fn (string $p) => Expr::path($p)->isNotEmpty(), $params[1])));
+    }
+
+    private static function topic(string $topic): mixed
+    {
+        Pixavel::checkTopic((string) preg_replace('/\{\{.*?\}\}/', 'x', $topic));
+
+        return Expr::compile($topic);
     }
 
     /**

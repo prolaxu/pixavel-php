@@ -31,6 +31,18 @@ class Pixavel
     /** @var list<string> */
     private array $keep = [];
 
+    /** @var (callable(string): string)|null */
+    private $translate = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $live = null;
+
+    /** @var (callable(list<string>): void)|null */
+    private $tell = null;
+
+    /** The topic of the pages themselves, as opposed to what they show. */
+    public const PAGES = '_pages';
+
     /** @var callable(class-string): object */
     private $make;
 
@@ -89,6 +101,74 @@ class Pixavel
         return $this;
     }
 
+    /**
+     * Puts the words of pages, and the app's own, into the language of whoever asks. It is
+     * given each text as it was written, with its `{{…}}`. Laravel does this for you, from
+     * `lang/ne.json`.
+     *
+     * @param  callable(string): string  $translate
+     */
+    public function translate(callable $translate): static
+    {
+        $this->translate = $translate;
+
+        return $this;
+    }
+
+    /** @return list<string> Every text there is to translate. */
+    public function texts(): array
+    {
+        $found = array_fill_keys(Texts::OF_APP, true);
+        Texts::with(function (string $text) use (&$found) {
+            $found[$text] = true;
+
+            return $text;
+        }, function () {
+            $this->app?->toArray();
+            array_map($this->build(...), $this->pages());
+        });
+
+        return array_map(strval(...), array_keys($found));
+    }
+
+    /**
+     * Tells open apps right away when something has changed. Laravel does this for you.
+     *
+     * @param  array<string, mixed>  $live  How the app hears it, as `PixavelHost.listen` in the app expects.
+     *                                      Everybody can read this, so it is no place for a secret.
+     * @param  callable(list<string>): void  $tell  Sends the topics out.
+     */
+    public function live(array $live, callable $tell): static
+    {
+        [$this->live, $this->tell] = [$live, $tell];
+
+        return $this;
+    }
+
+    /**
+     * Pages that listen to one of these topics load again, on every phone that shows one:
+     *
+     *   Pixavel::changed('orders', "orders.{$order->id}");
+     *
+     * Only the names go out. Each app then asks your API, which decides who may see what.
+     * Without a topic, it is the pages themselves that have changed, as after a deploy.
+     */
+    public function changed(string ...$topics): void
+    {
+        array_walk($topics, self::checkTopic(...));
+        if ($this->tell !== null) {
+            ($this->tell)(array_values(array_unique($topics)) ?: [self::PAGES]);
+        }
+    }
+
+    /** @internal */
+    public static function checkTopic(string $topic): void
+    {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/', $topic) !== 1) {
+            throw new PixavelException("`{$topic}` cannot be a topic: use letters, digits, dots and dashes, like `orders.7`.");
+        }
+    }
+
     /** @return array<string, Page> */
     public function pages(): array
     {
@@ -117,6 +197,11 @@ class Pixavel
      */
     public function manifest(mixed $user = null): string
     {
+        return Texts::with($this->translate, fn () => $this->describe($user));
+    }
+
+    private function describe(mixed $user): string
+    {
         $hashes = [];
         foreach ($this->pages() as $name => $page) {
             try {
@@ -134,6 +219,8 @@ class Pixavel
             'schema' => Page::SCHEMA,
             'app' => $this->app?->toArray(array_map(strval(...), array_keys($hashes)), $this->isGuest($user)),
             'shared' => $this->shared ? array_filter(['state' => $this->shared, 'keep' => $this->keep]) : null,
+            'live' => $this->live,
+            'words' => Texts::ofApp(),
             'pages' => (object) $hashes,
         ]));
     }
@@ -143,7 +230,7 @@ class Pixavel
     {
         $page = $this->pages()[$name] ?? null;
 
-        return $page && $this->isOpen($page, $user) ? $this->build($page) : null;
+        return $page && $this->isOpen($page, $user) ? Texts::with($this->translate, fn () => $this->build($page)) : null;
     }
 
     /** An app that opens on nothing is of no use to anybody, so this is never let through. */

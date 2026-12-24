@@ -77,16 +77,16 @@ class App
 
         $theme = $this->color === null ? null : ['color' => $this->color, 'mode' => $this->mode];
         if ($isGuest) {
-            return array_filter(['title' => $this->title, 'home' => $this->login, 'theme' => $theme]);
+            return array_filter(['title' => Texts::one($this->title), 'home' => $this->login, 'theme' => $theme]);
         }
 
         $tabs = array_values(array_filter($this->tabs, fn ($tab) => $open === null || in_array($tab['page'], $open, true)));
         $home = $tabs === [] || in_array($this->home, array_column($tabs, 'page'), true) ? $this->home : $tabs[0]['page'];
 
         return array_filter([
-            'title' => $this->title,
+            'title' => Texts::one($this->title),
             'home' => $home,
-            'tabs' => count($tabs) > 1 ? $tabs : null,
+            'tabs' => count($tabs) > 1 ? array_map(Texts::in(...), $tabs) : null,
             'theme' => $theme,
         ]);
     }
