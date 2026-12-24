@@ -16,7 +16,7 @@ use Pixavel\Ui;
  */
 trait IsControl
 {
-    private const CONTROLS = ['field', 'select', 'chips', 'radio', 'date', 'time', 'toggle', 'check', 'slider', 'counter', 'lookup', 'file'];
+    private const CONTROLS = ['field', 'select', 'chips', 'radio', 'date', 'time', 'toggle', 'check', 'slider', 'counter', 'lookup', 'file', 'photo', 'signature', 'place'];
 
     /** Pieces that keep something in state which is no part of a form. */
     private const NOT_SENT = ['table', 'steps', 'tabs'];
@@ -106,7 +106,7 @@ trait IsControl
             return $sent;
         }
         // These keep the whole record, and an API wants to know which one it is.
-        $isRecord = in_array($this->type, ['lookup', 'file'], true) && ! ($this->props['multiple'] ?? false);
+        $isRecord = in_array($this->type, ['lookup', 'file', 'photo', 'signature'], true) && ! ($this->props['multiple'] ?? false);
 
         return [$name => Expr::path("state.{$name}".($isRecord ? '.'.($this->props['key'] ?? 'id') : '')), ...$sent];
     }
@@ -134,7 +134,7 @@ trait IsControl
             'steps' => 1,
             'table' => [],
             'select', 'chips' => $isMultiple ? [] : '',
-            'lookup', 'file' => $isMultiple ? [] : null,
+            'lookup', 'file', 'photo' => $isMultiple ? [] : null,
             'field', 'radio', 'date', 'time' => '',
             default => null,
         };

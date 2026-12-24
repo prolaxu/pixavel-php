@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (not released yet)
+
+- `php artisan pixavel:preview` shows your pages on a phone while you write them.
+- `$listen` and `Pixavel::changed('orders')`: open pages load again at once, over Laravel Reverb or Pusher.
+- Pages in many languages: Laravel's `lang/*.json`, `php artisan pixavel:texts ne` and `Action::language('ne')`.
+- `Ui::photo()`, `Ui::signature()`, `Ui::map()`, `Ui::place()`, `Ui::video()` and `->scan('sku')`.
+
+The new pieces and live updates need version 0.2 of the Flutter packages. Everything else works with 0.1.
+
 ## 0.2.0
 
 A shorter way to write pages. Pages for 0.1.0 work as before and give the same JSON, so the app needs no

@@ -33,7 +33,7 @@ class Node
      * @param  list<Node>  $children
      */
     final public function __construct(
-        protected readonly string $type,
+        protected string $type,
         protected array $props = [],
         protected array $children = [],
         protected ?string $model = null,
@@ -226,7 +226,8 @@ class Node
             'on' => array_map(fn (array $actions) => array_map(fn (Action $a) => $a->toArray($build), $actions), $that->on),
             'slots' => array_map(fn (array $nodes) => $many($nodes, $build), $this->slots),
             'children' => $many($this->children, $isRepeated ? $build->repeated() : $build),
-            'fallback' => $this->fallback?->toArray($build),
+            // With all that was said about the photo since: that it is required, and what follows.
+            'fallback' => ($this->fallback ?? ($this->type === 'photo' ? $this->as('file') : null))?->toArray($build),
         ], fn ($v) => $v !== null && $v !== []);
     }
 
@@ -234,6 +235,12 @@ class Node
     public function fillsPage(): bool
     {
         return in_array($this->type, ['list', 'table'], true) && isset($this->props['url']);
+    }
+
+    /** @internal The same with another name, for an app that has something better. */
+    public function as(string $type): static
+    {
+        return $this->copy(fn (self $n) => $n->type = $type);
     }
 
     protected function copy(callable $change): static

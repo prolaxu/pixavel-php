@@ -383,6 +383,57 @@ class Ui
 
     /* Repeating */
 
+    /* Pieces from packages the app adds: pixavel_camera, pixavel_maps and pixavel_video */
+
+    /**
+     * A photo, taken here and now or chosen, and sent to your API like a file(). An app
+     * without `pixavel_camera` shows a file() in its place.
+     *
+     * @param  list<string|Expr>  $rules
+     */
+    public static function photo(string $model = 'photo', ?string $label = null, bool $multiple = false, ?string $to = null, array $rules = []): Node
+    {
+        return self::file($model, $label, $rules, $multiple, ['image'], $to)->as('photo');
+    }
+
+    /**
+     * Somebody writes their name with a finger, and it is sent to your API as a picture.
+     *
+     * @param  list<string|Expr>  $rules
+     */
+    public static function signature(string $model = 'signature', string|Expr|null $label = null, ?string $to = null, array $rules = []): Node
+    {
+        return new Node('signature', ['label' => self::label($model, $label), 'rules' => self::rules($rules), 'to' => $to === null ? null : Action::endpoint($to)], model: $model);
+    }
+
+    /**
+     * Places on a map, each with `lat` and `lng`. onTap() is about one of them: `{{event.id}}`.
+     *
+     * @param  Expr|string  $places  Such as `data.shops`.
+     * @param  string  $title  What each is called: `name`.
+     */
+    public static function map(Expr|string $places, string $title = 'name', int $height = 300, ?float $zoom = null): Node
+    {
+        return new Node('map', ['items' => self::items($places), 'name' => $title, 'height' => $height, 'zoom' => $zoom]);
+    }
+
+    /**
+     * Choosing one place on a map. It is kept as `{lat, lng}`.
+     *
+     * @param  array{float, float}|null  $near  Where the map opens, latitude first.
+     * @param  list<string|Expr>  $rules
+     */
+    public static function place(string $model = 'place', string|Expr|null $label = null, ?array $near = null, int $height = 300, array $rules = []): Node
+    {
+        return new Node('place', ['label' => self::label($model, $label), 'near' => $near, 'height' => $height, 'rules' => self::rules($rules)], model: $model);
+    }
+
+    /** @param float $ratio Width to height, until the video itself is known. */
+    public static function video(string|Expr $url, float $ratio = 16 / 9, bool $autoplay = false): Node
+    {
+        return new Node('video', ['url' => $url, 'ratio' => round($ratio, 4), 'autoplay' => $autoplay ?: null]);
+    }
+
     /**
      * One template per entry of a small list already in state: `Ui::each('data.lines', ...)`. For anything long, use list().
      *

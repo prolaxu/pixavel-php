@@ -265,6 +265,23 @@ class ShortFormTest extends TestCase
         $this->assertSame(self::wire([$name]), self::wire([$name]));
     }
 
+    #[Test]
+    public function pieces_from_other_packages_are_controls_like_the_rest(): void
+    {
+        $wire = self::wire([
+            Ui::photo('receipt')->required(), Ui::photo('photos', multiple: true), Ui::signature(), Ui::place('shop')->required(),
+            Ui::field('sku'), Ui::button('Scan')->scan('sku'), Ui::map('data.shops')->opens('shop', ['id' => '{{event.id}}']), Ui::video('/a.mp4'),
+            Ui::submit('Send', 'api/visits'),
+        ], settings: ['load' => 'api/shops']);
+
+        $this->assertSame(['receipt' => null, 'photos' => [], 'signature' => null, 'shop' => null, 'sku' => ''], array_diff_key($wire['state'], ['data' => 1, array_key_last(array_diff_key($wire['state'], ['data' => 1])) => 1]));
+        $sent = $wire['body']['children'][8]['on']['tap'][0]['body'];
+        $this->assertSame(['state.receipt.id', 'state.photos', 'state.signature.id', 'state.shop', 'state.sku'], array_column(array_values($sent), '$'));
+        $photo = $wire['body']['children'][0];
+        $this->assertSame(['photo', 'file', $photo['props'], $photo['model']], [$photo['type'], $photo['fallback']['type'], $photo['fallback']['props'], $photo['fallback']['model']], 'an app without the camera package still sends a file');
+        $this->assertSame([['do' => 'scan', 'into' => 'state.sku']], $wire['body']['children'][5]['on']['tap']);
+    }
+
     public static function mistakes(): array
     {
         return [

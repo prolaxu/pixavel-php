@@ -76,7 +76,8 @@ class PageTest extends TestCase
     #[Test]
     public function the_schema_knows_every_piece_ui_can_make(): void
     {
-        $types = json_decode(file_get_contents(self::SPEC.'/page.schema.json'), true)['$defs']['pieces']['enum'];
+        $defs = json_decode(file_get_contents(self::SPEC.'/page.schema.json'), true)['$defs'];
+        $types = [...$defs['pieces']['enum'], ...$defs['addons']['enum']];
         $made = array_filter(array_map(
             fn (\ReflectionMethod $m) => is_a((string) $m->getReturnType(), Node::class, true) && ! in_array($m->getName(), self::SHORTCUTS, true) ? $m->getName() : null,
             (new \ReflectionClass(Ui::class))->getMethods(\ReflectionMethod::IS_PUBLIC),

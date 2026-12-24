@@ -289,6 +289,17 @@ class Action
         return $copy;
     }
 
+    /**
+     * Opens the camera and gives the code it reads, as `{{event}}` or `into()` some state.
+     * Nothing after it happens when the person goes back without one.
+     *
+     * @param  list<string>  $kinds  Only these: `qr`, `ean13`, `ean8`, `code128`, `code39`, `upca`.
+     */
+    public static function scan(array $kinds = []): static
+    {
+        return new static('scan', ['kinds' => $kinds]);
+    }
+
     /** Shows the whole app in another language, or in the phone's own without one. */
     public static function language(?string $to = null): static
     {

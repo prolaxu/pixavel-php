@@ -144,6 +144,12 @@ trait DoesThings
         return $this->step(Action::native($name, $args));
     }
 
+    /** Reads a barcode or QR code into state. The app needs `pixavel_scanner` for it. */
+    public function scan(string $into): static
+    {
+        return $this->step(Action::scan()->into($into, null));
+    }
+
     /** Any other action, at its place in the order. */
     public function then(Action ...$actions): static
     {
@@ -159,7 +165,7 @@ trait DoesThings
     {
         return match ($this->type) {
             'field', 'steps' => 'submit',
-            'toggle', 'check', 'select', 'chips', 'radio', 'date', 'time', 'lookup', 'slider', 'counter', 'file' => 'change',
+            'toggle', 'check', 'select', 'chips', 'radio', 'date', 'time', 'lookup', 'slider', 'counter', 'file', 'photo', 'signature', 'place' => 'change',
             default => 'tap',
         };
     }
