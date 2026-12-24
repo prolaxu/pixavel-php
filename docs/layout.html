@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Write Flutter pages in PHP. One page of an app you have, or the whole app.">
+<title>{title}</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 9'%3E%3Cpath fill='%230f766e' d='M0 0h7v9H0z'/%3E%3Cpath fill='%23fff' d='M1 1h3v1H1zM1 2h1v5H1zM5 2v2H4V2zM2 4h2v1H2z'/%3E%3Cpath fill='%23fcbf49' d='M5 7h1v1H5z'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">To the text</a>
+<header>
+  <a class="name" href="index.html">Pixavel</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    <div id="found" hidden></div>
+  </div>
+  <a href="https://github.com/prolaxu/pixavel-php">GitHub</a>
+</header>
+<div class="page">
+  <details class="menu"><summary>Contents</summary><nav aria-label="Contents">{menu}</nav></details>
+  <main id="main">{body}{next}</main>
+</div>
+<script>
+const all = {found}, input = document.getElementById('search'), box = document.getElementById('found');
+if (matchMedia('(min-width: 60rem)').matches) document.querySelector('.menu').open = true;
+input.addEventListener('input', () => {
+  const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length ? all.filter(([text]) => words.every((word) => text.toLowerCase().includes(word))).slice(0, 8) : [];
+  box.replaceChildren(...hits.map(([text, href]) => Object.assign(document.createElement('a'), {textContent: text, href})));
+  if (words.length && !hits.length) box.textContent = 'Nothing found';
+  box.hidden = !words.length;
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') box.querySelector('a')?.click();
+  if (e.key === 'Escape') { input.value = ''; box.hidden = true; }
+});
+</script>
+</body>
+</html>

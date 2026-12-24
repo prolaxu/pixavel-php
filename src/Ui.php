@@ -192,7 +192,7 @@ class Ui
 
     /* Controls */
 
-    /** @param string|Expr $kind filled, outlined or text */
+    /** @param string|Expr $kind filled, tonal, outlined or text */
     public static function button(string|Expr $label, string|Expr $kind = 'filled', ?string $icon = null, Tone|Expr|string|null $tone = null, ?Expr $loading = null, ?Expr $disabled = null): Node
     {
         return new Node('button', compact('label', 'kind', 'icon', 'tone', 'loading', 'disabled'));

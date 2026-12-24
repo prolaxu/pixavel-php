@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #101615);
+  --ink: light-dark(#17211f, #e2e9e7);
+  --quiet: light-dark(#55635f, #9aaaa5);
+  --line: light-dark(#dbe3e1, #2a3633);
+  --shade: light-dark(#f3f7f6, #17201e);
+  --accent: light-dark(#0f766e, #5cc9bd);
+  --string: light-dark(#8a4b00, #f3bd6b);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 3; background: var(--paper); padding: .5rem 1rem; }
+
+header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 1.25rem; padding: .75rem 1.25rem; background: var(--paper); border-bottom: 1px solid var(--line); }
+header .name { font-size: 1.15rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+.search { position: relative; flex: 1; max-width: 22rem; margin-left: auto; }
+.search input { width: 100%; font: inherit; font-size: 1rem; padding: .4rem .75rem; color: inherit; background: var(--shade); border: 1px solid var(--line); border-radius: .4rem; }
+#found { position: absolute; inset: calc(100% + .35rem) 0 auto; padding: .35rem; background: var(--paper); border: 1px solid var(--line); border-radius: .4rem; box-shadow: 0 .5rem 1.5rem #0003; }
+#found a { display: block; padding: .35rem .5rem; color: inherit; text-decoration: none; border-radius: .25rem; }
+#found a:hover, #found a:focus { background: var(--shade); }
+
+.page { max-width: 86rem; margin: auto; padding: 0 1.25rem 5rem; }
+.menu { margin: 1rem 0; }
+.menu summary { cursor: pointer; font-weight: 600; }
+nav a { display: block; padding: .3rem .75rem; color: var(--quiet); text-decoration: none; border-left: 2px solid var(--line); }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+main { min-width: 0; }
+main > p, main > ul { max-width: 44rem; }
+h1 { font-size: 2.1rem; line-height: 1.2; letter-spacing: -.02em; margin: 1.5rem 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.3; margin: 3rem 0 .75rem; }
+h2 a { color: inherit; text-decoration: none; }
+h2 a:hover { text-decoration: underline; }
+code { font: .875em/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+:not(pre) > code { padding: .1em .35em; background: var(--shade); border-radius: .25rem; overflow-wrap: anywhere; }
+pre { margin: 1rem 0; padding: 1rem 1.15rem; overflow-x: auto; background: var(--shade); border: 1px solid var(--line); border-radius: .5rem; }
+pre i { color: var(--quiet); font-style: normal; }
+pre q { color: var(--string); quotes: none; }
+pre b { color: var(--accent); font-weight: 600; }
+.table { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { padding: .5rem 1.5rem .5rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { color: var(--quiet); font-weight: 600; }
+th:empty { padding: 0; }
+.example { display: grid; gap: 1.25rem; align-items: start; margin: 1.25rem 0 2rem; }
+.example pre { margin: 0; min-width: 0; }
+.example img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: .75rem; background: #fff; }
+blockquote { max-width: 44rem; margin: 1.25rem 0; padding: .75rem 1.15rem; background: var(--shade); border: 1px solid var(--line); border-radius: .5rem; }
+blockquote p { margin: 0; }
+.next { display: inline-block; margin-top: 3rem; font-weight: 600; }
+
+@media (min-width: 60rem) {
+  .page { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; }
+  .menu { position: sticky; top: 5rem; align-self: start; margin-top: 1.75rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
+  .menu summary { display: none; }
+  .example:not(.wide):has(img) { grid-template-columns: minmax(0, 1fr) 19rem; }
+}

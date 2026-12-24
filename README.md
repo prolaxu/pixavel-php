@@ -3,6 +3,8 @@
 Write Flutter pages in PHP. One page of an app you already have, or the whole app.
 The app draws them with [pixavel-dart](https://github.com/prolaxu/pixavel-dart).
 
+**[Documentation](https://prolaxu.github.io/pixavel-php/)**, with a picture of every piece.
+
 ```php
 class OfferFormPage extends Page
 {
@@ -315,3 +317,6 @@ Limit how often somebody may try to sign in, as Laravel's `throttle` does.
 ## Development
 
 `composer check` runs the style check, static analysis and the tests.
+
+The documentation is in `docs/pages`. `php docs/build.php` runs every example in it and makes the site in
+`docs/site`; `tool/pictures/draw.sh` in pixavel-dart draws the pictures.
