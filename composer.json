@@ -1,6 +1,6 @@
 {
-    "name": "prolaxu/flutter-php",
-    "description": "Build Flutter mobile UIs from PHP. Define screens, components, routes, and stores in PHP — a Flutter renderer turns the JSON manifest into a native app.",
+    "name": "prolaxu/pixavel",
+    "description": "Write Flutter pages in PHP. One page of an app you already have, or the whole app.",
     "type": "library",
     "license": "MIT",
     "authors": [
@@ -10,40 +10,59 @@
             "homepage": "https://github.com/prolaxu"
         }
     ],
-    "keywords": ["flutter", "php", "mobile", "ui-builder", "json", "declarative"],
-    "homepage": "https://github.com/prolaxu/flutter-php",
-    "support": {
-        "issues": "https://github.com/prolaxu/flutter-php/issues",
-        "source": "https://github.com/prolaxu/flutter-php"
-    },
+    "keywords": [
+        "flutter",
+        "dart",
+        "mobile",
+        "server-driven-ui",
+        "json",
+        "laravel"
+    ],
+    "homepage": "https://github.com/prolaxu/pixavel-php",
     "require": {
         "php": "^8.2",
-        "laravel/framework": "^10.0 || ^11.0 || ^12.0 || ^13.0"
+        "ext-json": "*"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.0 || ^11.0 || ^12.0",
-        "laravel/pint": "^1.0"
+        "laravel/pint": "^1.33",
+        "opis/json-schema": "^2.3",
+        "orchestra/testbench": "^9.0 || ^10.0",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^11.0"
     },
     "autoload": {
         "psr-4": {
-            "FlutterPHP\\": "src/"
+            "Pixavel\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlutterPHP\\Tests\\": "tests/"
+            "Pixavel\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlutterPHP\\FlutterPHPServiceProvider"
-            ]
+                "Pixavel\\Laravel\\PixavelServiceProvider"
+            ],
+            "aliases": {
+                "Pixavel": "Pixavel\\Laravel\\Facade"
+            }
         }
     },
     "config": {
         "sort-packages": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "scripts": {
+        "test": "phpunit",
+        "check": [
+            "pint --test",
+            "phpstan analyse --memory-limit=1G",
+            "phpunit"
+        ]
+    },
+    "suggest": {
+        "laravel/framework": "Routes, a facade, make:pixavel-page and pixavel:check come with it."
+    }
 }

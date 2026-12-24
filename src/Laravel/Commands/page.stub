@@ -1,0 +1,29 @@
+<?php
+
+namespace {{ namespace }};
+
+use Pixavel\Enums\Space;
+use Pixavel\Enums\TextStyle;
+use Pixavel\Node;
+use Pixavel\Page;
+use Pixavel\Ui;
+
+class {{ class }} extends Page
+{
+    public function name(): string
+    {
+        return '{{ page }}';
+    }
+
+    public function title(): string
+    {
+        return '{{ title }}';
+    }
+
+    public function body(): Node
+    {
+        return Ui::column([
+            Ui::text('{{ title }}', TextStyle::Heading),
+        ], pad: Space::Md);
+    }
+}
