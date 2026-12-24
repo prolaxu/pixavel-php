@@ -29,7 +29,7 @@ if (str_starts_with($path, 'api/pixavel/')) {
             ->login('login')
             ->theme('#0F766E'));
 
-    $reply = $pixavel->handle(substr($path, 12), $_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $user);
+    $reply = $pixavel->handle(substr($path, 12), $_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $user, isset($_SERVER['HTTP_AUTHORIZATION']));
     http_response_code($reply->status);
     foreach ($reply->headers as $name => $value) {
         header("{$name}: {$value}");
@@ -42,6 +42,7 @@ if (str_starts_with($path, 'api/pixavel/')) {
 $body = (array) json_decode((string) file_get_contents('php://input'), true);
 [$status, $answer] = match (true) {
     $path === 'api/login' => login($body),
+    $path === 'api/refresh' => refreshed((string) ($body['refresh_token'] ?? '')),
     $user === null => [401, ['message' => 'Please sign in.']],
     $path === 'api/logout' => [200, ['data' => true]],
     $path === 'api/home' => [200, ['data' => home()]],
@@ -62,20 +63,44 @@ function people(): array
     return ['asha@example.com' => ['id' => 1, 'name' => 'Asha', 'email' => 'asha@example.com']];
 }
 
-function token(string $email): string
+/** `kind.email.until.signature`, so that this example needs no database. */
+function token(string $kind, string $email, int $seconds): string
 {
-    return hash_hmac('sha256', $email, getenv('STORE_KEY') ?: 'only for this example');
+    $text = $kind.'.'.bin2hex($email).'.'.(time() + $seconds);
+
+    return $text.'.'.hash_hmac('sha256', $text, getenv('STORE_KEY') ?: 'only for this example');
+}
+
+function holder(string $kind, string $token): ?array
+{
+    [$is, $email, $until, $signature] = array_pad(explode('.', $token), 4, '');
+    $expected = hash_hmac('sha256', "{$is}.{$email}.{$until}", getenv('STORE_KEY') ?: 'only for this example');
+    if ($is !== $kind || ! hash_equals($expected, $signature) || (int) $until < time()) {
+        return null;
+    }
+
+    return people()[(string) hex2bin($email)] ?? null;
 }
 
 function person(string $header): ?array
 {
-    foreach (people() as $email => $person) {
-        if (hash_equals('Bearer '.token($email), $header)) {
-            return $person;
-        }
-    }
+    return str_starts_with($header, 'Bearer ') ? holder('access', substr($header, 7)) : null;
+}
 
-    return null;
+/** A short life for the token that every request carries, and a long one for the other. */
+function tokens(array $person): array
+{
+    return [
+        'token' => token('access', $person['email'], (int) (getenv('STORE_SECONDS') ?: 900)),
+        'refresh_token' => token('refresh', $person['email'], 30 * 86400),
+    ];
+}
+
+function refreshed(string $token): array
+{
+    $person = holder('refresh', $token);
+
+    return $person === null ? [401, ['message' => 'Please sign in.']] : [200, tokens($person)];
 }
 
 function login(array $body): array
@@ -85,7 +110,7 @@ function login(array $body): array
         return [422, ['message' => 'Check the form.', 'errors' => ['password' => ['The email or the password is wrong.']]]];
     }
 
-    return [200, ['token' => token($person['email']), 'user' => $person]];
+    return [200, [...tokens($person), 'user' => $person]];
 }
 
 function orders(): array

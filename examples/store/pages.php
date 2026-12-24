@@ -41,7 +41,7 @@ class LoginPage extends Page
                 Action::post('api/login', ['email' => '{{state.email}}', 'password' => '{{state.password}}'])
                     ->validate()
                     ->loading('state.busy')
-                    ->then(Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}'])),
+                    ->then(Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}'], '{{event.refresh_token}}', 'api/refresh')),
             ),
         ], Space::Md, pad: Space::Md);
     }

@@ -203,6 +203,18 @@ Action::post('api/login', ['email' => '{{state.email}}', 'password' => '{{state.
 Action::post('api/logout')->then(Action::signOut());     // so that the token ends everywhere
 ```
 
+A token that lives for minutes is safer than one that lives for months. Give a second one along with
+it, and the app gets a new token when the old one has run out, without the person noticing:
+
+```php
+Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}'],
+    refresh: '{{event.refresh_token}}', refreshUrl: 'api/refresh')
+```
+
+The app posts `{"refresh_token": "…"}` there. Answer with `token`, and a new `refresh_token` if you change
+it every time, or with a 401 to end the session. Your API must answer 401 to a token that has run
+out. For the pages, the Laravel routes do so; without Laravel, tell `handle()` with `sentToken`.
+
 Your API gives the token and checks it, for example with Sanctum. The addresses of the pages must
 then be open to guests and still know who asks. In Laravel, keep `middleware` at `['api']` and set
 `guard` to `sanctum` in `config/pixavel.php`. A guest is given the guest pages and no others.

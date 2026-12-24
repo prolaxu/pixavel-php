@@ -22,7 +22,12 @@ class PageController
 
     private function send(Request $request, string $path): Response
     {
-        $reply = $this->pixavel->handle($path, $request->headers->get('If-None-Match'), $request->user(config('pixavel.guard')));
+        $reply = $this->pixavel->handle(
+            $path,
+            $request->headers->get('If-None-Match'),
+            $request->user(config('pixavel.guard')),
+            $request->bearerToken() !== null,
+        );
 
         return new Response($reply->body, $reply->status, $reply->headers);
     }

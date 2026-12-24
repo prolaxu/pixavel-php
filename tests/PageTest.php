@@ -282,6 +282,17 @@ class PageTest extends TestCase
     }
 
     #[Test]
+    public function a_refresh_token_needs_its_address(): void
+    {
+        $action = Action::signIn('{{event.token}}', '{{event.id}}', refresh: '{{event.refresh_token}}', refreshUrl: 'api/refresh');
+        $this->assertSame('api/refresh', $action->toArray()['refresh_url']);
+        $this->assertArrayNotHasKey('refresh', Action::signIn('t', 'u')->toArray());
+
+        $this->expectException(PixavelException::class);
+        Action::signIn('t', 'u', refresh: 'r');
+    }
+
+    #[Test]
     public function a_guest_gets_the_login_page_and_nothing_else(): void
     {
         $pixavel = (new Pixavel)

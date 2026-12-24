@@ -47,6 +47,11 @@ class LaravelTest extends TestCase
         Auth::forgetGuards();
         $this->withToken('good')->getJson('api/pixavel/manifest')->assertOk()->assertJsonPath('app.home', 'offers');
         $this->getJson('api/pixavel/pages/offers')->assertOk();
+
+        // A token that ran out is not a guest: the app has to hear about it.
+        Auth::forgetGuards();
+        $this->withToken('old')->getJson('api/pixavel/manifest')->assertUnauthorized();
+        $this->withToken('old')->getJson('api/pixavel/pages/offers')->assertUnauthorized();
     }
 
     #[Test]

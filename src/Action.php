@@ -176,12 +176,28 @@ class Action
      *       ->validate()->loading('state.busy')
      *       ->then(Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}']))
      *
+     * With a refresh token, one that ran out is replaced without the person noticing: the app
+     * posts `refresh_token` to that address and takes `token`, and `refresh_token` if there is
+     * a new one, from the answer.
+     *
+     *   Action::signIn('{{event.token}}', '{{event.user.id}}',
+     *       refresh: '{{event.refresh_token}}', refreshUrl: 'api/refresh')
+     *
      * @param  string|Expr  $user  What tells people apart. Pages and shared state are kept for each.
      * @param  array<string, mixed>  $shared  Written to `shared.…` for the pages that open now.
      */
-    public static function signIn(string|Expr $token, string|Expr $user, array $shared = []): static
-    {
-        return new static('sign_in', ['token' => $token, 'user' => $user, 'shared' => $shared]);
+    public static function signIn(
+        string|Expr $token,
+        string|Expr $user,
+        array $shared = [],
+        string|Expr|null $refresh = null,
+        ?string $refreshUrl = null,
+    ): static {
+        if (($refresh === null) !== ($refreshUrl === null)) {
+            throw new PixavelException('A refresh token needs refreshUrl, the address that takes it, and the other way round.');
+        }
+
+        return new static('sign_in', ['token' => $token, 'user' => $user, 'shared' => $shared, 'refresh' => $refresh, 'refresh_url' => $refreshUrl]);
     }
 
     /**

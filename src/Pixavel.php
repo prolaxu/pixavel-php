@@ -171,9 +171,18 @@ class Pixavel
         return $this->isGuest($user) ? $page->guest() : $page->authorize($user);
     }
 
-    /** @param string $path `manifest` or `pages/{name}` */
-    public function handle(string $path, ?string $ifNoneMatch = null, mixed $user = null): Reply
+    /**
+     * @param  string  $path  `manifest` or `pages/{name}`
+     * @param  bool  $sentToken  Whether the request came with a token at all. One that says nothing
+     *                           about who asks has run out, and the app only renews it, or asks
+     *                           the person to sign in again, when it is told so.
+     */
+    public function handle(string $path, ?string $ifNoneMatch = null, mixed $user = null, bool $sentToken = false): Reply
     {
+        if ($sentToken && $this->isGuest($user)) {
+            return new Reply(401, '{"message":"Please sign in again."}', ['Content-Type' => 'application/json']);
+        }
+
         $json = match (true) {
             $path === 'manifest' => $this->manifest($user),
             str_starts_with($path, 'pages/') => $this->page(substr($path, 6), $user),
