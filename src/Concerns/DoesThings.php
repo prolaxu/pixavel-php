@@ -81,9 +81,34 @@ trait DoesThings
         return $this->step(Action::refresh($list));
     }
 
+    /** Changes state: `->set('step', 2)`, `->set('qty', Expr::path('state.qty')->plus(1))`. */
     public function set(string $path, mixed $value): static
     {
         return $this->step(Action::set($path, $value));
+    }
+
+    /** On when it was off or empty, and off otherwise. */
+    public function toggle(string $path): static
+    {
+        return $this->step(Action::toggle($path));
+    }
+
+    /** Adds an entry to a list in state. */
+    public function append(string $path, mixed $value): static
+    {
+        return $this->step(Action::append($path, $value));
+    }
+
+    /** Takes an entry out of a list in state: in a row, that row. */
+    public function remove(string $path, int|string $index = '{{index}}'): static
+    {
+        return $this->step(Action::remove($path, $index));
+    }
+
+    /** Puts an entry of a list one place up (-1) or down (1). */
+    public function move(string $path, int $by, int|string $index = '{{index}}'): static
+    {
+        return $this->step(Action::move($path, $by, $index));
     }
 
     /** @param Node|list<Node> $content */
@@ -152,7 +177,13 @@ trait DoesThings
             ? $build->busy(json_encode([Expr::compile($this->props['label'] ?? null), array_map(fn (Action $a) => $a->address(), $this->steps)], JSON_THROW_ON_ERROR))
             : null;
 
-        $copy = $this->on($event, ...($this->on[$event] ?? []), ...self::inOrder($this->steps, $busy));
+        $steps = self::inOrder($this->steps, $busy);
+        if (array_filter($this->steps, fn (Action $a) => $a->sendsFields()) !== []) {
+            // Nobody wants to be asked "Save?" and then hear that a field is empty.
+            $steps[0] = $steps[0]->validate();
+        }
+
+        $copy = $this->on($event, ...($this->on[$event] ?? []), ...$steps);
         $showsBusy = $busy !== null && in_array($this->type, ['button', 'steps'], true) && ($this->props['loading'] ?? null) === null;
 
         return $showsBusy ? $copy->prop('loading', Expr::path($busy)) : $copy;

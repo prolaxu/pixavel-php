@@ -157,6 +157,14 @@ class ShortFormTest extends TestCase
     }
 
     #[Test]
+    public function nobody_is_asked_about_a_form_with_a_mistake(): void
+    {
+        $steps = self::wire([Ui::field('a')->required(), Ui::button('Save')->ask('Save?')->submit('api/a')])['body']['children'][1]['on']['tap'];
+
+        $this->assertSame([['confirm', true], ['request', true]], array_map(fn ($s) => [$s['do'], $s['validate']], $steps));
+    }
+
+    #[Test]
     public function steps_belong_to_what_a_person_does_with_a_piece(): void
     {
         $on = fn (Node $node) => array_keys(self::wire([$node])['body']['children'][0]['on']);
@@ -173,6 +181,22 @@ class ShortFormTest extends TestCase
         $this->assertArrayNotHasKey('state', $row);
         // onTap() comes first, and both run.
         $this->assertCount(2, self::wire([Ui::button('x')->onTap(Action::toast('a'))->back()])['body']['children'][0]['on']['tap']);
+    }
+
+    #[Test]
+    public function state_is_changed_from_the_piece(): void
+    {
+        $state = ['step' => 1, 'open' => false, 'lines' => []];
+        $short = self::wire([
+            Ui::button('a')->set('step', Expr::path('state.step')->plus(1))->toggle('open')->append('lines', ['qty' => 1]),
+            Ui::each('lines', Ui::button('b')->move('lines', -1)->remove('lines')),
+        ], $state);
+        $long = self::wire([
+            Ui::button('a')->onTap(Action::set('state.step', Expr::path('state.step')->plus(1)), Action::toggle('state.open'), Action::append('state.lines', ['qty' => 1])),
+            Ui::each(Expr::path('state.lines'), Ui::button('b')->onTap(Action::move('state.lines', -1), Action::remove('state.lines'))),
+        ], $state);
+
+        $this->assertSame($long, $short);
     }
 
     #[Test]

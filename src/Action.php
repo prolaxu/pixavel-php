@@ -295,6 +295,12 @@ class Action
         return $this->do === 'request';
     }
 
+    /** @internal */
+    public function sendsFields(): bool
+    {
+        return $this->sendsFields;
+    }
+
     /**
      * What tells one button's request from another's.
      *

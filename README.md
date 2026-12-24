@@ -91,6 +91,19 @@ class OrderPage extends Page
 Pixavel::shared(['cart' => []], keep: ['cart']);   // keep: also after a restart
 ```
 
+Change it from a button, row or choice. One word means `state.` in front of it:
+
+```php
+Ui::button('Next')->set('step', 2);
+Ui::button('+')->set('qty', Expr::path('state.qty')->plus(1));
+Ui::button('Filters')->toggle('open');                               // on and off
+Ui::button('Add')->append('lines', ['name' => '', 'qty' => 1]);      // into a list
+Ui::button('Remove')->remove('lines');                               // in a row: that row
+Ui::button('Buy')->append('shared.cart', ['id' => '{{params.id}}']); // for every page
+```
+
+Whatever shows that state is drawn again, and nothing else. Fields change theirs by themselves.
+
 Never put a token or password in `shared`. That storage is not a safe.
 
 ## Who may see a page
