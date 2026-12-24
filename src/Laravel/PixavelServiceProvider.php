@@ -34,7 +34,7 @@ class PixavelServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/config.php' => config_path('pixavel.php')], 'pixavel-config');
-            $this->commands([Commands\MakePage::class, Commands\CheckPages::class, Commands\TellChanged::class, Commands\WriteTexts::class]);
+            $this->commands([Commands\MakePage::class, Commands\CheckPages::class, Commands\TellChanged::class, Commands\WriteTexts::class, Commands\Preview::class]);
         }
 
         // For your API as well, so that what it says is in the same language as the pages.

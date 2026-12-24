@@ -209,4 +209,11 @@ class LaravelTest extends TestCase
             rmdir($dir);
         }
     }
+
+    #[Test]
+    public function a_preview_is_not_opened_to_the_network_in_production(): void
+    {
+        $this->app['env'] = 'production';
+        $this->artisan('pixavel:preview')->expectsOutputToContain('only for APP_ENV=local')->assertFailed();
+    }
 }
