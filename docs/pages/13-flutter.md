@@ -10,7 +10,43 @@ void main() => runPixavel('https://shop.example.com');
 
 ## One page of an app you have
 
-Use `pixavel`, which has no dependencies. Tell it how your app sends a request:
+```sh
+flutter pub add pixavel_kit
+```
+
+Open the kit once, when your app starts:
+
+```dart
+late final PixavelKit kit;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  kit = await PixavelKit.open('https://shop.example.com');
+  runApp(const MyApp());
+}
+```
+
+Then show the page you want, anywhere:
+
+```dart
+Navigator.of(context).push(MaterialPageRoute(builder: (_) => kit.page('offers')));
+
+kit.page('offer', params: {'id': 7})     // with params
+kit.view('offers')                       // only its body, in a screen of your own
+```
+
+Only that page is loaded, and only when it is opened. Nothing else in your app changes.
+
+If your app signs people in by itself, pass their token on, and end it when they leave:
+
+```dart
+await kit.session.signIn(token, user: '${user.id}');
+await kit.session.signOut();
+```
+
+## With your own requests
+
+`pixavel` alone has no dependencies. Tell it how your app sends a request:
 
 ```dart
 class MyHost extends PixavelHost {
@@ -27,15 +63,12 @@ class MyHost extends PixavelHost {
 }
 ```
 
-Put a `Pixavel` above your navigator, and open pages anywhere:
+Put a `Pixavel` around one page, or above your navigator for all of them:
 
 ```dart
 final client = PixavelClient(MyHost(), cache: MyCache(), user: '${user.id}');
 
-Pixavel(client: client, child: MaterialApp(...));
-
-const PixavelPage('offers')      // a whole page
-const PixavelView('offers')      // only its body, in a screen of your own
+Pixavel(client: client, child: const PixavelPage('offers'))
 ```
 
 Always set `user`. Pages differ by permission, so everything is stored under it. Make a new client when somebody else signs in.
