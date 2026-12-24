@@ -22,6 +22,9 @@ class PageTest extends TestCase
 
     private const SHARED = ['cart', 'customer'];
 
+    /** What Ui makes of other pieces. */
+    private const SHORTCUTS = ['piece', 'stack', 'title', 'heading', 'submit', 'email', 'password', 'phone', 'number', 'textarea'];
+
     public static function samples(): array
     {
         return [
@@ -32,6 +35,7 @@ class PageTest extends TestCase
             'account' => [Samples\AccountPage::class, 'account'],
             'dashboard' => [Samples\DashboardPage::class, 'dashboard'],
             'login' => [Samples\LoginPage::class, 'login'],
+            'contact' => [Samples\ContactPage::class, 'contact'],
         ];
     }
 
@@ -73,7 +77,7 @@ class PageTest extends TestCase
     {
         $types = json_decode(file_get_contents(self::SPEC.'/page.schema.json'), true)['$defs']['pieces']['enum'];
         $made = array_filter(array_map(
-            fn (\ReflectionMethod $m) => (string) $m->getReturnType() === Node::class && $m->getName() !== 'piece' ? $m->getName() : null,
+            fn (\ReflectionMethod $m) => is_a((string) $m->getReturnType(), Node::class, true) && ! in_array($m->getName(), self::SHORTCUTS, true) ? $m->getName() : null,
             (new \ReflectionClass(Ui::class))->getMethods(\ReflectionMethod::IS_PUBLIC),
         ));
 

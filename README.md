@@ -4,22 +4,19 @@ Write Flutter pages in PHP. One page of an app you already have, or the whole ap
 The app draws them with [pixavel-dart](https://github.com/prolaxu/pixavel-dart).
 
 ```php
-class OffersPage extends Page
+class OfferFormPage extends Page
 {
-    public function name(): string { return 'offers'; }
+    public string $title = 'New offer';
 
-    public function title(): string { return 'Offers'; }
-
-    public function state(): array { return ['search' => '']; }
-
-    public function body(): Node
+    public function body(): array
     {
-        return Ui::list('api/offers',
-            query: ['search' => '{{state.search}}'],
-            header: Ui::field('state.search', hint: 'Search', icon: 'search'),
-            item: Ui::tile('{{item.name}}', '{{item.price}}')
-                ->onTap(Action::navigate('offer', ['id' => '{{item.id}}'])),
-        );
+        return [
+            Ui::field('name')->required()->max(60),
+            Ui::number('amount')->required()->min(1),
+            Ui::toggle('notify', 'Tell customers'),
+            Ui::textarea('message')->showIf('notify'),
+            Ui::submit('Save', 'api/offers')->success('Saved')->back(),
+        ];
     }
 }
 ```
@@ -49,11 +46,44 @@ $reply = $pixavel->handle('pages/offers', $_SERVER['HTTP_IF_NONE_MATCH'] ?? null
 
 `examples/shop` is a shop in two files, and `examples/store` one with people who sign in.
 
+## A page
+
+What a page is goes into public properties. All of them may be left out:
+
+| Property | Without it |
+|---|---|
+| `string $name` | From the class: `OfferFormPage` is `offer-form`. Renaming the class then renames the page |
+| `string $title` | From the name: "Offer form" |
+| `string $permission` | Everybody who can reach the endpoint may open it |
+| `string $load` | Nothing is loaded. With it, the page shows the answer's `data` as `{{data.…}}` |
+| `string $fill` | The form begins empty. With it, `data` fills the fields |
+| `bool $guest`, `bool $confirmLeave`, `int $every` | No, no, never |
+
+Each has a method as well, such as `title()`, for a value that has to be worked out. `body()` gives a
+list of pieces, or one piece.
+
+```php
+class OrderPage extends Page
+{
+    public string $load = 'api/orders/{{params.id}}';
+
+    public function body(): array
+    {
+        return [
+            Ui::title('{{data.customer}}'),
+            Ui::badge('{{data.status}}')->tones(['sent' => Tone::Success]),
+            Ui::text('{{data.total}}')->number(),
+            Ui::each('data.lines', Ui::text('{{item.name}}')),
+        ];
+    }
+}
+```
+
 ## State
 
 | Path | Lives |
 |---|---|
-| `state.…` | As long as the page is open. Declare it in `state()` |
+| `state.…` | As long as the page is open. Fields named with one word are in there, and anything else you declare in `state()` |
 | `shared.…` | As long as the app runs, on every page. Declare it with `Pixavel::shared()` |
 | `params.…` | How the page was opened: `Action::navigate('offer', ['id' => 7])` |
 
@@ -70,22 +100,49 @@ Override `permission()` to name one, or `authorize($user)` to decide for yoursel
 
 ## Actions
 
+Write what happens on the piece itself, in order:
+
+```php
+Ui::button('Delete')->ask('Delete it?')->delete('api/offers/{{params.id}}')->success('Deleted')->back();
+Ui::button('Sign out')->post('api/logout')->signOut();
+Ui::button('Filter')->sheet([Ui::chips('kind', [...])]);
+Ui::tile('{{item.name}}')->opens('offer', ['id' => '{{item.id}}']);
+Ui::toggle('sms')->put('api/settings', ['sms' => '{{event}}']);
+```
+
+They run on a tap; for a toggle or another choice when it changes, and for a field or `steps()` when it
+is done. What stands after a request waits until it has worked, and reads the answer as `{{event}}`. A
+button shows that it is busy and ignores a second tap.
+
+For anything else there is `onTap()`, `onChange()` and `onSubmit()` with `Action`:
+
 ```php
 Ui::button('Save', loading: Expr::path('state.saving'))->onTap(
     Action::post('api/offers', ['form' => '{{state.form}}'])
         ->validate()                       // checks the fields first
         ->loading('state.saving')          // and ignores a second tap
-        ->then(Action::toast('Saved'), Action::back()),
+        ->then(Action::toast('Saved'), Action::back())
+        ->catch(Action::set('state.failed', true)),
 );
 ```
 
-Steps run in order, and a failed request stops the ones after it. A Laravel 422 shows under
-its fields by itself. Requests go only to your own API, because they carry the user's token.
+A failed request stops the steps after it. A Laravel 422 shows under its fields by itself. Requests go
+only to your own API, because they carry the user's token.
 
 A form inside a list of rows: `Ui::field('state.lines.{{index}}.qty')`, with `Action::append()`
 and `Action::remove()` to add and remove a row.
 
 ## Forms
+
+`Ui::field('name')` keeps its value in `state.name`, is called "Name", and is sent by `Ui::submit()`.
+
+- `submit()` sends every such field of the page or popup it is in, **also a hidden one**. `notSent()` keeps
+  one out, and `with: [...]` adds something. Your API decides what it accepts.
+- A `lookup` or `file` of one record sends its `id`.
+- In a list, say where the row keeps it: `Ui::field('state.lines.{{index}}.qty')`. With a path like this you
+  declare the state and send it yourself.
+- For a page that changes something, `public string $fill = 'api/offers/{{params.id}}'`. Opened without
+  an `id`, the same page makes a new one.
 
 | Piece | For |
 |---|---|
@@ -96,8 +153,9 @@ and `Action::remove()` to add and remove a row.
 | `steps` | A form in steps. Each is checked before the next, and a hidden one is left out |
 | `tabs` | A mistake opens the tab it is in, also one nobody opened |
 
-Rules: `required` `accepted` `min` `max` `number` `integer` `digits` `email` `url` `same` `after`
-`before`. A rule may look at another field: `'after:{{state.form.from}}'`. Change what is said with
+`email()`, `password()`, `phone()`, `number()` and `textarea()` are fields with the right keyboard. Rules:
+`->required()` `->accepted()` `->min(3)` `->max(60)` `->same('password')` `->after('from')`
+`->before('until')`, and by name `->rule('integer')`, `digits:4` or `url`. Change what is said with
 `->messages(['digits' => 'A VAT number has 9 digits.'])`. Your API checks everything again.
 
 A form in a popup edits a copy, so that cancelling changes nothing:
@@ -122,6 +180,19 @@ Totals follow while typing: `Expr::path('state.lines')->sum('qty', 'price')`, an
 `minus`, `times`, `dividedBy` and `round`. They are for showing. Work out what counts on your server.
 
 ## Tables
+
+```php
+Ui::table('api/orders')
+    ->col('customer')->sortable()
+    ->col('total')->number()->sortable()
+    ->col('at', 'Day')->date()
+    ->col('status')->badge(['sent' => Tone::Success])
+    ->col('id', '')->cell(Ui::icon('edit'))      // any piece
+    ->search()
+    ->opens('order')
+```
+
+Or every column in one go:
 
 ```php
 Ui::table('api/products', [
@@ -196,22 +267,23 @@ Add `->login('login')` to the app, and let that page say `guest(): true`, as wel
 without an account, such as registering:
 
 ```php
-Action::post('api/login', ['email' => '{{state.email}}', 'password' => '{{state.password}}'])
-    ->validate()
-    ->then(Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}']));
+Ui::email()->required(),
+Ui::password()->required(),
+Ui::submit('Sign in', 'api/login')->signIn(['me' => '{{event.user}}']),    // kept as shared.me
 
-Action::post('api/logout')->then(Action::signOut());     // so that the token ends everywhere
+Ui::button('Sign out')->post('api/logout')->signOut(),                     // so that the token ends everywhere
 ```
+
+It reads `token` and `user.id` from the answer. For other names use `Action::signIn('{{event.key}}', …)`.
 
 A token that lives for minutes is safer than one that lives for months. Give a second one along with
 it, and the app gets a new token when the old one has run out, without the person noticing:
 
 ```php
-Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}'],
-    refresh: '{{event.refresh_token}}', refreshUrl: 'api/refresh')
+Ui::submit('Sign in', 'api/login')->signIn(['me' => '{{event.user}}'], refreshUrl: 'api/refresh')
 ```
 
-The app posts `{"refresh_token": "…"}` there. Answer with `token`, and a new `refresh_token` if you change
+The login answers with `refresh_token` as well. The app posts `{"refresh_token": "…"}` to that address. Answer with `token`, and a new `refresh_token` if you change
 it every time, or with a 401 to end the session. Your API must answer 401 to a token that has run
 out. For the pages, the Laravel routes do so; without Laravel, tell `handle()` with `sentToken`.
 

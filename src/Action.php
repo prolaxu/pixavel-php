@@ -27,6 +27,8 @@ class Action
 
     private ?Node $node = null;
 
+    private bool $sendsFields = false;
+
     /** @param array<string, mixed> $args */
     final protected function __construct(private readonly string $do, private array $args = []) {}
 
@@ -65,6 +67,27 @@ class Action
     }
 
     /**
+     * Sends every field of the page or popup it is in that is named with one word, once all
+     * of them are right. `$with` goes along, or takes a field's place.
+     *
+     *   Ui::steps([...])->onSubmit(Action::submit('api/accounts')->catch(...))
+     *
+     * A lookup() or file() of one record sends its id. Your API decides what it accepts.
+     *
+     * @param  array<string, mixed>  $with
+     */
+    public static function submit(string $url, string $method = 'POST', array $with = []): static
+    {
+        if (! in_array($method = strtoupper($method), ['POST', 'PUT'], true)) {
+            throw new PixavelException("submit() sends with POST or PUT, and not with {$method}.");
+        }
+        $action = self::request($method, $url, ['body' => $with])->validate();
+        $action->sendsFields = true;
+
+        return $action;
+    }
+
+    /**
      * A Pixavel page by name, or whatever else the app's host understands.
      *
      * Steps in `then()` run when the person comes back, so a list can refresh itself:
@@ -94,7 +117,7 @@ class Action
 
     public static function toggle(string $path): static
     {
-        return self::set($path, Expr::path($path)->isEmpty());
+        return self::set($path, Expr::path(self::statePath($path))->isEmpty());
     }
 
     /** Adds an entry to a list in state. */
@@ -174,28 +197,30 @@ class Action
      *
      *   Action::post('api/login', ['email' => '{{state.email}}', 'password' => '{{state.password}}'])
      *       ->validate()->loading('state.busy')
-     *       ->then(Action::signIn('{{event.token}}', '{{event.user.id}}', ['me' => '{{event.user}}']))
+     *       ->then(Action::signIn(shared: ['me' => '{{event.user}}']))
+     *
+     * It reads `token` and `user.id` from the answer; say so if yours are called something else.
      *
      * With a refresh token, one that ran out is replaced without the person noticing: the app
      * posts `refresh_token` to that address and takes `token`, and `refresh_token` if there is
      * a new one, from the answer.
      *
-     *   Action::signIn('{{event.token}}', '{{event.user.id}}',
-     *       refresh: '{{event.refresh_token}}', refreshUrl: 'api/refresh')
+     *   Action::signIn(refreshUrl: 'api/refresh')
      *
      * @param  string|Expr  $user  What tells people apart. Pages and shared state are kept for each.
      * @param  array<string, mixed>  $shared  Written to `shared.…` for the pages that open now.
      */
     public static function signIn(
-        string|Expr $token,
-        string|Expr $user,
+        string|Expr $token = '{{event.token}}',
+        string|Expr $user = '{{event.user.id}}',
         array $shared = [],
         string|Expr|null $refresh = null,
         ?string $refreshUrl = null,
     ): static {
-        if (($refresh === null) !== ($refreshUrl === null)) {
-            throw new PixavelException('A refresh token needs refreshUrl, the address that takes it, and the other way round.');
+        if ($refresh !== null && $refreshUrl === null) {
+            throw new PixavelException('A refresh token needs refreshUrl, the address that takes it.');
         }
+        $refresh ??= $refreshUrl === null ? null : '{{event.refresh_token}}';
 
         return new static('sign_in', ['token' => $token, 'user' => $user, 'shared' => $shared, 'refresh' => $refresh, 'refresh_url' => $refreshUrl]);
     }
@@ -264,24 +289,51 @@ class Action
         return $copy;
     }
 
-    /** @return array<string, mixed> */
-    public function toArray(): array
+    /** @internal */
+    public function isRequest(): bool
     {
+        return $this->do === 'request';
+    }
+
+    /**
+     * What tells one button's request from another's.
+     *
+     * @internal
+     *
+     * @return list<mixed>
+     */
+    public function address(): array
+    {
+        return [$this->do, $this->args['method'] ?? null, $this->args['url'] ?? null];
+    }
+
+    /**
+     * @param  Build|null  $build  The page around it, which passes this down by itself.
+     * @return array<string, mixed>
+     */
+    public function toArray(?Build $build = null): array
+    {
+        $build ??= Build::of();
+        $args = $this->args;
+        if ($this->sendsFields) {
+            $args['body'] = [...$build->fields(), ...$args['body']];
+        }
+
         $wire = ['do' => $this->do];
-        foreach ($this->args as $key => $value) {
+        foreach ($args as $key => $value) {
             // Nothing to send is left out, but setting something to nothing is said.
             if ($key === 'value' || ($value !== null && $value !== [])) {
                 $wire[$key] = Expr::compile($value);
             }
         }
         if ($this->node !== null) {
-            $wire['node'] = $this->node->toArray();
+            $wire['node'] = $this->node->toArray($build->form($this->node));
         }
         if ($this->then) {
-            $wire['then'] = array_map(fn (Action $a) => $a->toArray(), $this->then);
+            $wire['then'] = array_map(fn (Action $a) => $a->toArray($build), $this->then);
         }
         if ($this->catch) {
-            $wire['catch'] = array_map(fn (Action $a) => $a->toArray(), $this->catch);
+            $wire['catch'] = array_map(fn (Action $a) => $a->toArray($build), $this->catch);
         }
 
         return $wire;
@@ -317,13 +369,14 @@ class Action
     }
 
     /**
-     * `state.form.name`, `shared.cart`, or inside each() `state.lines.{{index}}.qty` and
+     * `name` for `state.name`, `state.form.name`, `shared.cart`, or inside each() `state.lines.{{index}}.qty` and
      * `state.answers.{{item.key}}`.
      *
      * @internal
      */
     public static function statePath(string $path): string
     {
+        $path = preg_match('/^\w+$/', $path) ? "state.{$path}" : $path;
         if (! preg_match('/^(state|shared)\.\w+(\.(\w+|\{\{\s*\w+(\.\w+)*\s*\}\}))*$/', $path)) {
             throw new PixavelException("`{$path}` cannot be written to. Only `state.…` and `shared.…` can.");
         }

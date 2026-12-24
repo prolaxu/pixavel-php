@@ -2,28 +2,18 @@
 
 namespace {{ namespace }};
 
-use Pixavel\Enums\Space;
-use Pixavel\Enums\TextStyle;
-use Pixavel\Node;
 use Pixavel\Page;
 use Pixavel\Ui;
 
+/** `{{ page }}` in the app. */
 class {{ class }} extends Page
 {
-    public function name(): string
-    {
-        return '{{ page }}';
-    }
+    public string $title = '{{ title }}';
 
-    public function title(): string
+    public function body(): array
     {
-        return '{{ title }}';
-    }
-
-    public function body(): Node
-    {
-        return Ui::column([
-            Ui::text('{{ title }}', TextStyle::Heading),
-        ], pad: Space::Md);
+        return [
+            Ui::title('{{ title }}'),
+        ];
     }
 }

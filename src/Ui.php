@@ -116,7 +116,30 @@ class Ui
         return new Node('spacer', compact('size'));
     }
 
+    /**
+     * Pieces below each other with the usual room around them, which is what a page or popup
+     * gives a plain list of pieces. One that fills the page, as a list does, stays as it is.
+     *
+     * @internal
+     *
+     * @param  list<Node>  $children
+     */
+    public static function stack(array $children): Node
+    {
+        return count($children) === 1 && $children[0]->fillsPage() ? $children[0] : self::column($children, Space::Md, pad: Space::Md);
+    }
+
     /* Content */
+
+    public static function title(string|Expr $text): Node
+    {
+        return self::text($text, TextStyle::Title);
+    }
+
+    public static function heading(string|Expr $text): Node
+    {
+        return self::text($text, TextStyle::Heading);
+    }
 
     public static function text(string|Expr $text, TextStyle|string $style = TextStyle::Body, Tone|Expr|string|null $tone = null, ?int $maxLines = null, ?string $align = null): Node
     {
@@ -175,9 +198,29 @@ class Ui
         return new Node('button', compact('label', 'kind', 'icon', 'tone', 'loading', 'disabled'));
     }
 
+    /**
+     * A button that checks the fields around it, sends them and shows that it is busy. What
+     * follows happens when that has worked:
+     *
+     *   Ui::submit('Save', 'api/offers')->success('Saved')->back()
+     *
+     * It sends every field that is named with one word, also one that is hidden.
+     *
+     * @param  string  $method  POST or PUT
+     * @param  array<string, mixed>  $with  Sent along: `['shop' => '{{params.shop}}']`.
+     */
+    public static function submit(string|Expr $label, string $url, string $method = 'POST', array $with = [], string|Expr $kind = 'filled', ?string $icon = null): Node
+    {
+        return self::button($label, $kind, $icon)->submit($url, $method, $with);
+    }
+
     /*
-     * What all of these share, set with a method: `->helper('...')`, `->disabled(...)`,
-     * `->clearable()`, `->messages([...])` and `->onChange(...)`.
+     * One word is enough of a name: `Ui::field('name')` keeps `state.name`, is called "Name",
+     * and is sent by submit(). With a path, `state.form.name`, you declare the state yourself.
+     *
+     * What all of these share, set with a method: `->required()`, `->min(3)`, `->max(60)`,
+     * `->default(...)`, `->helper('...')`, `->disabled(...)`, `->clearable()`,
+     * `->messages([...])`, `->showIf('...')` and `->onChange(...)`.
      *
      * Rules: required, accepted, email, url, number, integer, digits:4, min:3, max:50,
      * same:{{state.form.password}}, after:{{state.form.from}}, before:2027-01-01, or one of
@@ -195,9 +238,36 @@ class Ui
     public static function field(string $model, ?string $label = null, ?string $hint = null, string $keyboard = 'text', array $rules = [], ?string $icon = null, bool $secret = false, string|Expr|null $prefix = null, string|Expr|null $suffix = null, ?int $limit = null, ?string $autofill = null): Node
     {
         return new Node('field', [
-            'label' => $label, 'hint' => $hint, 'keyboard' => $keyboard, 'rules' => self::rules($rules), 'icon' => $icon, 'secret' => $secret ?: null,
+            'label' => $hint === null ? self::label($model, $label) : $label, 'hint' => $hint, 'keyboard' => $keyboard, 'rules' => self::rules($rules), 'icon' => $icon, 'secret' => $secret ?: null,
             'prefix' => $prefix, 'suffix' => $suffix, 'limit' => $limit, 'autofill' => $autofill,
         ], model: $model);
+    }
+
+    public static function email(string $model = 'email', ?string $label = null): Node
+    {
+        return self::field($model, $label, keyboard: 'email', rules: ['email'], autofill: 'email');
+    }
+
+    /** @param bool $isNew For choosing one, so that the phone offers to make it up. */
+    public static function password(string $model = 'password', ?string $label = null, bool $isNew = false): Node
+    {
+        return self::field($model, $label, secret: true, autofill: $isNew ? 'new-password' : 'password');
+    }
+
+    public static function phone(string $model = 'phone', ?string $label = null): Node
+    {
+        return self::field($model, $label, keyboard: 'phone', autofill: 'phone');
+    }
+
+    public static function number(string $model, ?string $label = null): Node
+    {
+        return self::field($model, $label, keyboard: 'number', rules: ['number']);
+    }
+
+    /** Text of several lines. */
+    public static function textarea(string $model, ?string $label = null): Node
+    {
+        return self::field($model, $label, keyboard: 'multiline');
     }
 
     /**
@@ -207,7 +277,7 @@ class Ui
      */
     public static function select(string $model, array|Expr $options, ?string $label = null, array $rules = [], bool $multiple = false): Node
     {
-        return new Node('select', ['multiple' => $multiple ?: null, 'options' => self::options($options), 'label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('select', ['multiple' => $multiple ?: null, 'options' => self::options($options), 'label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     /**
@@ -223,7 +293,7 @@ class Ui
     public static function lookup(string $model, string $url, ?string $label = null, array $rules = [], string $title = 'name', ?string $subtitle = null, array $query = [], bool $multiple = false, string $key = 'id'): Node
     {
         return new Node('lookup', [
-            'url' => Action::endpoint($url), 'label' => $label, 'rules' => self::rules($rules), 'title' => $title, 'subtitle' => $subtitle,
+            'url' => Action::endpoint($url), 'label' => self::label($model, $label), 'rules' => self::rules($rules), 'title' => $title, 'subtitle' => $subtitle,
             'query' => $query, 'multiple' => $multiple ?: null, 'key' => $key === 'id' ? null : $key,
         ], model: $model);
     }
@@ -236,7 +306,7 @@ class Ui
      */
     public static function date(string $model, ?string $label = null, array $rules = [], string|Expr|null $min = null, string|Expr|null $max = null): Node
     {
-        return new Node('date', ['label' => $label, 'rules' => self::rules($rules), 'min' => $min, 'max' => $max], model: $model);
+        return new Node('date', ['label' => self::label($model, $label), 'rules' => self::rules($rules), 'min' => $min, 'max' => $max], model: $model);
     }
 
     /**
@@ -246,19 +316,19 @@ class Ui
      */
     public static function time(string $model, ?string $label = null, array $rules = []): Node
     {
-        return new Node('time', ['label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('time', ['label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     /** @param list<string|Expr> $rules */
-    public static function toggle(string $model, string|Expr $label, array $rules = []): Node
+    public static function toggle(string $model, string|Expr|null $label = null, array $rules = []): Node
     {
-        return new Node('toggle', ['label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('toggle', ['label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     /** @param list<string|Expr> $rules `accepted` insists on it, as for terms. */
-    public static function check(string $model, string|Expr $label, array $rules = []): Node
+    public static function check(string $model, string|Expr|null $label = null, array $rules = []): Node
     {
-        return new Node('check', ['label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('check', ['label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     /**
@@ -269,7 +339,7 @@ class Ui
      */
     public static function chips(string $model, array|Expr $options, bool $multiple = false, ?string $label = null, array $rules = []): Node
     {
-        return new Node('chips', ['multiple' => $multiple ?: null, 'options' => self::options($options), 'label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('chips', ['multiple' => $multiple ?: null, 'options' => self::options($options), 'label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     /**
@@ -280,17 +350,21 @@ class Ui
      */
     public static function radio(string $model, array|Expr $options, ?string $label = null, array $rules = []): Node
     {
-        return new Node('radio', ['options' => self::options($options), 'label' => $label, 'rules' => self::rules($rules)], model: $model);
+        return new Node('radio', ['options' => self::options($options), 'label' => self::label($model, $label), 'rules' => self::rules($rules)], model: $model);
     }
 
     public static function slider(string $model, ?string $label = null, int|float $min = 0, int|float $max = 100, int|float $step = 1, ?string $suffix = null): Node
     {
+        $label = self::label($model, $label);
+
         return new Node('slider', compact('label', 'min', 'max', 'step', 'suffix'), model: $model);
     }
 
     /** How many, with a button on both sides. */
     public static function counter(string $model, ?string $label = null, int|float|Expr|null $min = 0, int|float|Expr|null $max = null, int|float $step = 1): Node
     {
+        $label = self::label($model, $label);
+
         return new Node('counter', compact('label', 'min', 'max', 'step'), model: $model);
     }
 
@@ -304,13 +378,13 @@ class Ui
      */
     public static function file(string $model, ?string $label = null, array $rules = [], bool $multiple = false, array $accept = [], ?string $to = null): Node
     {
-        return new Node('file', ['label' => $label, 'rules' => self::rules($rules), 'multiple' => $multiple ?: null, 'accept' => $accept, 'to' => $to === null ? null : Action::endpoint($to)], model: $model);
+        return new Node('file', ['label' => self::label($model, $label), 'rules' => self::rules($rules), 'multiple' => $multiple ?: null, 'accept' => $accept, 'to' => $to === null ? null : Action::endpoint($to)], model: $model);
     }
 
     /* Repeating */
 
     /**
-     * One template per entry of a small list already in state. For anything long, use list().
+     * One template per entry of a small list already in state: `Ui::each('data.lines', ...)`. For anything long, use list().
      *
      * The entry is `{{item}}` and its position `{{index}}`. In an each() inside another,
      * `$as` tells them apart: `line` gives `{{line.qty}}` and `{{line_index}}`.
@@ -319,13 +393,13 @@ class Ui
      *
      * @param  string  $layout  column, or wrap for tags
      */
-    public static function each(Expr $items, Node $template, Space|int $gap = Space::Sm, string $as = 'item', string $layout = 'column'): Node
+    public static function each(Expr|string $items, Node $template, Space|int $gap = Space::Sm, string $as = 'item', string $layout = 'column'): Node
     {
         if (! preg_match('/^[a-z]\w*$/', $as) || in_array($as, ['state', 'shared', 'params', 'event', 'index'], true)) {
             throw new PixavelException("each() cannot call its entry `{$as}`.");
         }
 
-        return new Node('each', ['items' => $items, 'gap' => $gap, 'as' => $as === 'item' ? null : $as, 'layout' => $layout === 'column' ? null : $layout], [$template]);
+        return new Node('each', ['items' => self::items($items), 'gap' => $gap, 'as' => $as === 'item' ? null : $as, 'layout' => $layout === 'column' ? null : $layout], [$template]);
     }
 
     /**
@@ -351,6 +425,10 @@ class Ui
      * `sort` sorts when tapped, and on a phone too narrow for the columns every row becomes
      * a card. Runs `onTap()` with the row as `{{item}}`.
      *
+     *   Ui::table('api/products')->col('name')->sortable()->col('price')->format('money')->search()
+     *
+     * {@see Table} has the rest of that. Or with every column in one go:
+     *
      *   Ui::table('api/products', [
      *       Ui::col('Name', '{{item.name}}', sort: 'name'),
      *       Ui::col('Price', Expr::path('item.price')->format('money'), sort: 'price', align: 'end'),
@@ -369,14 +447,11 @@ class Ui
      * @param  string  $key  The field that tells two rows apart.
      * @param  bool  $cards  False keeps the columns on a narrow phone too.
      */
-    public static function table(string|Expr $rows, array $columns, ?string $select = null, array $query = [], ?string $sort = null, ?Node $header = null, ?Node $empty = null, string $id = 'table', int $perPage = 50, string $key = 'id', bool $cards = true): Node
+    public static function table(string|Expr $rows, array $columns = [], ?string $select = null, array $query = [], ?string $sort = null, ?Node $header = null, ?Node $empty = null, string $id = 'table', int $perPage = 50, string $key = 'id', bool $cards = true): Table
     {
-        if ($columns === []) {
-            throw new PixavelException('A table needs a column. Make them with Ui::col().');
-        }
         $isRemote = is_string($rows);
 
-        return (new Node('table', [
+        return (new Table('table', [
             'url' => $isRemote ? Action::endpoint($rows) : null, 'items' => $isRemote ? null : $rows,
             'columns' => array_map(fn ($c) => array_filter(['label' => $c['label'], 'sort' => $c['sort'], 'width' => $c['width'], 'align' => $c['align']], fn ($v) => $v !== null), $columns),
             'query' => $query, 'sort' => $sort, 'id' => $isRemote ? $id : null, 'perPage' => $perPage,
@@ -406,12 +481,13 @@ class Ui
      *
      *   Ui::carousel(Expr::path('state.offers'), Ui::cover('{{item.image}}', [Ui::text('{{item.title}}')]), every: 5)
      *
-     * @param  list<Node>|Expr  $slides
+     * @param  list<Node>|Expr|string  $slides  Or a path to the list, such as `data.offers`.
      * @param  float  $ratio  How much wider than high.
      * @param  int  $every  Seconds after which it turns by itself, until somebody touches it. 0 is never.
      */
-    public static function carousel(array|Expr $slides, ?Node $template = null, float $ratio = 2, int $every = 0): Node
+    public static function carousel(array|Expr|string $slides, ?Node $template = null, float $ratio = 2, int $every = 0): Node
     {
+        $slides = is_string($slides) ? self::items($slides) : $slides;
         if ($slides instanceof Expr xor $template !== null) {
             throw new PixavelException('A carousel takes a list of pieces, or a list in state and a template for each entry.');
         }
@@ -444,7 +520,7 @@ class Ui
      * @param  string|array<string, string>  $value  The field with its amount, or several: field => name
      * @param  string|null  $format  How amounts are said, such as `money` if the app has that.
      */
-    public static function chart(string $kind, Expr $items, string $label = 'label', string|array $value = 'value', ?string $format = null, int $height = 200): Node
+    public static function chart(string $kind, Expr|string $items, string $label = 'label', string|array $value = 'value', ?string $format = null, int $height = 200): Node
     {
         $series = is_string($value) ? [$value => $value] : $value;
         if (! in_array($kind, ['column', 'line', 'bar', 'donut'], true)) {
@@ -453,6 +529,8 @@ class Ui
         if ($series === [] || count($series) > ($kind === 'donut' ? 1 : 6)) {
             throw new PixavelException($kind === 'donut' ? 'A donut shows the parts of one amount.' : 'A chart has one to six amounts; more cannot be told apart.');
         }
+
+        $items = self::items($items);
 
         return new Node('chart', compact('kind', 'items', 'label', 'series', 'format', 'height'));
     }
@@ -468,6 +546,30 @@ class Ui
             : array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys($options), array_values($options));
     }
 
+    /** `state.lines`, or an Expr that gives a list. */
+    private static function items(Expr|string $items): Expr
+    {
+        return is_string($items) ? Expr::path(str_contains($items, '.') ? $items : "state.{$items}") : $items;
+    }
+
+    /** A control named with one word is called that, unless something else is said. */
+    private static function label(string $model, string|Expr|null $label): string|Expr|null
+    {
+        return $label ?? (str_contains($model, '.') ? null : self::headline($model));
+    }
+
+    /**
+     * "First name" for `first_name`, and "Customer" for `customer_id` or `order.customer`.
+     *
+     * @internal
+     */
+    public static function headline(string $name): string
+    {
+        $words = preg_replace(['/^.*\./', '/_id$/', '/(?<=[a-z\d])(?=[A-Z])/', '/[_-]+/'], ['', '', ' ', ' '], $name);
+
+        return ucfirst(strtolower(trim((string) $words)));
+    }
+
     private const RULES = '/^(required|accepted|email|url|number|integer|digits(:\d+)?|(min|max):-?\d+(\.\d+)?|(min|max|same|after|before):.*\{\{.+\}\}.*|(after|before):\d{4}-\d\d-\d\d)$/';
 
     /**
@@ -476,12 +578,22 @@ class Ui
      */
     private static function rules(array $rules): array
     {
+        self::checkRules($rules);
+
+        return $rules;
+    }
+
+    /**
+     * @internal
+     *
+     * @param  list<string|Expr>  $rules
+     */
+    public static function checkRules(array $rules): void
+    {
         foreach ($rules as $rule) {
             if (is_string($rule) && ! preg_match(self::RULES, $rule) && ! in_array(explode(':', $rule, 2)[0], self::$rules, true)) {
                 throw new PixavelException("The app does not know the rule `{$rule}`. Check it on the server, or add it to the app and name it with Ui::rule().");
             }
         }
-
-        return $rules;
     }
 }

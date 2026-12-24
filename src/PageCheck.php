@@ -82,7 +82,7 @@ final class PageCheck
             throw new PixavelException("{$this->page}: `{$path}` starts with `{$root}`, which is none of ".implode(', ', $this->roots).'.');
         }
         if ($root === 'state' && ! in_array($name, $this->state, true)) {
-            throw new PixavelException("{$this->page}: `{$path}` is used but state() has no `{$name}`.");
+            throw new PixavelException("{$this->page}: `{$path}` is used, but there is no `{$name}` in state() and no field of that name.");
         }
         if ($root === 'shared' && ! in_array($name, $this->shared, true)) {
             throw new PixavelException("{$this->page}: `{$path}` is used but Pixavel::shared() has no `{$name}`.");
